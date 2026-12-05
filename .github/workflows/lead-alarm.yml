@@ -34,5 +34,6 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}
+          SUPABASE_PUBLISHABLE_KEY: ${{ secrets.WINE_SUPABASE_PUBLISHABLE_KEY }}
           SIMULATE: ${{ github.event.inputs.simulate }}
         run: node scripts/lead_alarm.mjs
