@@ -15,6 +15,11 @@ const SCHED = JSON.parse(readFileSync(join(__dir, "..", "schedule.json"), "utf8"
 const RAW = process.env.REEL_BASE_URL || "https://raw.githubusercontent.com/AlonDrilich/wine-equipment-social/main/reels";
 const ORG = "6a5e982e9f3f91036e762820";
 const CH = { youtube: "6a5e99b7e2638b94d7a38135", linkedin: "6a5ef716e2638b94d7a6df0c" };
+// YouTube through Buffer stopped on 2026-12-31: createPost answers "Automatic publishing to YouTube is not
+// available on the Free plan right now. Use notification scheduling (Notify Me) instead, or upgrade your plan."
+// January-February 2027 videos are uploaded and scheduled in YouTube Studio by hand instead (upload kit:
+// content/jan-feb-2027/youtube-upload/ in the project). Set true again only if the Buffer plan is upgraded.
+const YOUTUBE_VIA_BUFFER = false;
 const today = new Date().toISOString().slice(0, 10);
 
 const gql = (q, v) => fetch("https://api.buffer.com", { method: "POST", headers: { Authorization: `Bearer ${TOKEN}`, "Content-Type": "application/json" }, body: JSON.stringify({ query: q, variables: v }) }).then(r => r.json());
@@ -68,6 +73,7 @@ for (const c of (health.data?.channels || [])) {
 
 let added = { youtube: 0, linkedin: 0 };
 for (const plat of ["youtube", "linkedin"]) {
+  if (plat === "youtube" && !YOUTUBE_VIA_BUFFER) { console.log("• youtube: skipped — Buffer's free plan no longer publishes to YouTube; videos are scheduled in YouTube Studio (YOUTUBE_VIA_BUFFER = false)"); continue; }
   if (dead.has(CH[plat])) { console.log(`• ${plat}: skipped — channel disconnected (fix the auth, then re-run this workflow).`); continue; }
   const have = await scheduledDates(CH[plat]);   // channel ID, not the platform name
   if (have === null) { console.log(`• ${plat}: could not read the scheduled queue (Buffer API) — skipping this run to avoid duplicates`); continue; }

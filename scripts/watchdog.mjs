@@ -15,6 +15,11 @@ const __dir = dirname(fileURLToPath(import.meta.url));
 const TOKEN = (process.env.BUFFER_WINE_TOKEN || "").trim();
 const ORG = "6a5e982e9f3f91036e762820";
 const CH = { youtube: "6a5e99b7e2638b94d7a38135", linkedin: "6a5ef716e2638b94d7a6df0c" };
+// YouTube through Buffer stopped on 2026-12-31: createPost answers "Automatic publishing to YouTube is not
+// available on the Free plan right now. Use notification scheduling (Notify Me) instead, or upgrade your plan."
+// January-February 2027 videos are uploaded and scheduled in YouTube Studio by hand instead (upload kit:
+// content/jan-feb-2027/youtube-upload/ in the project). Set true again only if the Buffer plan is upgraded.
+const YOUTUBE_VIA_BUFFER = false;
 const SCHED = JSON.parse(readFileSync(join(__dir, "..", "schedule.json"), "utf8"));
 // The horizon we promise to cover is the last date in schedule.json, so extending the plan by a
 // month is a data edit. A hardcoded end date silently reports "all clear" past its own runway.
@@ -41,6 +46,7 @@ for (const c of (h.data?.channels || [])) {
 // 2. per-channel queue depth vs. the runway still needed
 const daysLeft = Math.max(0, Math.round((Date.parse(END) - Date.parse(today)) / 86400000));
 for (const [plat, id] of (TOKEN ? Object.entries(CH) : [])) {
+  if (plat === "youtube" && !YOUTUBE_VIA_BUFFER) { note.push("youtube: not checked — scheduled by hand in YouTube Studio since Buffer's free plan stopped YouTube publishing (2026-12-31)"); continue; }
   const j = await gql(`query($org:OrganizationId!,$ch:ChannelId!){ posts(input:{organizationId:$org, filter:{channelIds:[$ch], status:scheduled}}){ edges{ node{ dueAt } } } }`, { org: ORG, ch: id });
   if (j.errors) { problems.push(`${plat}: could not read the queue`); continue; }
   const dates = (j.data?.posts?.edges || []).map(e => e.node.dueAt.slice(0, 10)).sort();
