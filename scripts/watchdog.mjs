@@ -61,13 +61,11 @@ for (const [plat, id] of (TOKEN ? Object.entries(CH) : [])) {
   if (fresh.length) problems.push(`${plat}: ${fresh.length} post(s) FAILED to publish since yesterday (${fresh.map(d => d.slice(0, 16)).join(", ")}) — Buffer only emails about these, and the slot is lost once its time passes`);
   if (older.length) note.push(`${plat}: ${older.length} older failure(s) in the last fortnight (${older.map(d => d.slice(0, 10)).join(", ")}) — recurring failures mean the channel needs reconnecting`);
 
-  // gap inside the queue
+  // gap inside the queue: a PLANNED date (schedule.json) between the first and last queued post that is
+  // missing. Not every calendar day — from 2027-01-01 the videos run Mon/Wed/Fri, and a day-by-day check
+  // would turn the alarm red on every Tuesday.
   if (dates.length > 1) {
-    const gaps = [];
-    for (let d = new Date(dates[0]); d.toISOString().slice(0, 10) <= last; d.setUTCDate(d.getUTCDate() + 1)) {
-      const s = d.toISOString().slice(0, 10);
-      if (!dates.includes(s)) gaps.push(s);
-    }
+    const gaps = SCHED.map(s => s.date).filter(s => s >= dates[0] && s <= last && !dates.includes(s));
     if (gaps.length) problems.push(`${plat}: gap(s) inside the queue → ${gaps.join(", ")}`);
   }
 }
